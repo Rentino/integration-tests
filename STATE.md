@@ -31,7 +31,7 @@ Last updated: 2026-12-20
 - `2816d11` — admin E2E
 - `fc4de5b`, `3e0506b` — public E2E renamed to `00-public.spec.ts`, order-independent stats assertions
 - `2680fe7` — runner scripts, README, PROGRESS/STATE
-- (latest commit) — E2E webServer/globalSetup cache-order fix, tolerant home assertions, workspace log sync write fix
+- `158ebad` — E2E webServer/globalSetup cache-order fix, tolerant home assertions
 
 ## Next steps
 
