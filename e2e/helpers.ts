@@ -108,6 +108,13 @@ export async function gotoSidebar(
   ).toBeVisible();
 }
 
+/** Asserts that a Sonner toast containing `text` is visible. */
+export async function expectToast(page: Page, text: string): Promise<void> {
+  await expect(
+    page.locator("[data-sonner-toast]").filter({ hasText: text }).first(),
+  ).toBeVisible();
+}
+
 /** Radix Select helper: opens the trigger and clicks the option by text. */
 export async function pickOption(
   page: Page,
@@ -129,12 +136,15 @@ export async function apiJson(
   data?: unknown,
   maxRedirects?: number,
 ) {
-  const response = await ctx.fetch(url, {
-    method,
-    data,
-    failOnStatusCode: false,
-    maxRedirects,
-  });
+  const response = await ctx.fetch(
+    url.startsWith("/") ? `${API_BASE}${url}` : url,
+    {
+      method,
+      data,
+      failOnStatusCode: false,
+      maxRedirects,
+    },
+  );
   const text = await response.text();
   let body: any = null;
   try {
