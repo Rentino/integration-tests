@@ -74,9 +74,18 @@ export async function loginViaUi(
   await expect(page.getByRole("button", { name: "خروج" })).toBeVisible();
 }
 
+/**
+ * Clicks the sidebar logout button. Depending on whether the dashboard guard
+ * redirect or the shell's own push wins the race, the app lands either on the
+ * home page or on /login?next=... — both mean the session is gone.
+ */
 export async function logoutViaUi(page: Page): Promise<void> {
   await page.getByRole("button", { name: "خروج" }).click();
-  await page.waitForURL((url) => url.pathname === "/", { timeout: 30_000 });
+  await page.waitForURL(
+    (url) => url.pathname === "/" || url.pathname === "/login",
+    { timeout: 30_000 },
+  );
+  await expect(page.getByRole("button", { name: "خروج" })).toHaveCount(0);
 }
 
 /** Waits until the auth context has hydrated a logged-in user. */
