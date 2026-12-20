@@ -1,0 +1,25 @@
+{
+  "name": "rentino-integration-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rentino integration tests: API suites against real NestJS + PostgreSQL and Playwright browser E2E against the real frontend and backend.",
+  "scripts": {
+    "test": "node run-tests.cjs",
+    "test:api": "node run-tests.cjs --api",
+    "test:api:coverage": "node run-tests.cjs --api --coverage",
+    "test:e2e": "node run-tests.cjs --e2e",
+    "prepare:db": "node scripts/prepare-db.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.10.0",
+    "@types/supertest": "^6.0.2",
+    "bcryptjs": "^2.4.3",
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.2"
+  }
+}
