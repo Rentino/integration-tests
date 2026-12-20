@@ -103,9 +103,11 @@ Current results: **169/169 passing**. Backend `Backend-Rentino/src` coverage: **
 
 Config lives in `playwright.config.ts`: single worker (`workers: 1`, `fullyParallel: false`), viewport 1440×1000, locale `fa-IR`, timezone `Asia/Tehran`, system Chrome headless, trace + screenshot on failure, list + HTML reporters.
 
-`webServer` starts:
+`webServer` starts (Playwright launches web servers before `globalSetup`, so the frontend readiness probe uses `/login` to avoid caching pre-seed home data):
 - Backend on `http://localhost:8000` (`npm run start` with `NODE_ENV=test`, `DATABASE_URL` → `rentino_test`, explicit JWT/CORS/URL env vars, `API_PUBLIC_URL=http://localhost:8000`)
 - Frontend on `http://localhost:3000` (`npm run dev -- -p 3000`, `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`)
+
+`e2e/global-setup.ts` seeds the database and also clears `Frontend-Rentino/.next/dev/cache/fetch-cache`; the home and blog pages cache API responses for 60 seconds (`revalidate: 60`), so dropping the persisted fetch cache guarantees specs see freshly seeded data even after API suites or earlier runs left different data in `rentino_test`.
 
 | Spec | Tests | Scope |
 | --- | --- | --- |

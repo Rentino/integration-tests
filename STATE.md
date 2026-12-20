@@ -30,7 +30,8 @@ Last updated: 2026-12-20
 - `1b1c853` — provider E2E
 - `2816d11` — admin E2E
 - `fc4de5b`, `3e0506b` — public E2E renamed to `00-public.spec.ts`, order-independent stats assertions
-- (latest commit) — runner scripts, README, PROGRESS/STATE
+- `2680fe7` — runner scripts, README, PROGRESS/STATE
+- (latest commit) — E2E webServer/globalSetup cache-order fix, tolerant home assertions, workspace log sync write fix
 
 ## Next steps
 
@@ -45,6 +46,7 @@ None — task complete. For future maintenance see `README.md`.
 - Frontend admin gear row action buttons («پنهان»/«نمایش») failed Playwright's stability check on `.click()` (locator resolved, click timed out waiting for stability). Admin spec uses `.focus()` + Enter (application not patched).
 - Unknown blog edit page shows «مقاله یافت نشد» (not «نوشته پیدا نشد»).
 - Playwright auto-dismisses `window.confirm()`; register `page.once("dialog", …)` before category delete.
+- Playwright starts its `webServer` processes before running `globalSetup`. The frontend readiness probe therefore targets `/login` (no revalidated fetch), and `globalSetup` clears `Frontend-Rentino/.next/dev/cache/fetch-cache` after seeding so the home/blog pages (`revalidate: 60`) never serve stale pre-seed data.
 - Next dev returns HTTP 200 for streamed `notFound()` on dynamic routes; assert rendered UI.
 - PowerShell console garbles Persian output; read `test-logs/latest.log`, `test-results/<test>/error-context.md`, or files with UTF-8 reader.
 - E2E globalSetup truncates all tables + seeds; API suites each reset their own DB state. Never point `TEST_DATABASE_URL` at valuable data.

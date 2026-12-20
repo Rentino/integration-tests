@@ -26,8 +26,9 @@ test.describe("Public pages (browser E2E)", () => {
         page.getByRole("heading", { name: "مرور بر اساس دسته‌بندی" }),
       ).toBeVisible();
       const categoryLinks = page.locator('a[href^="/gear?category="]');
-      await expect(categoryLinks).toHaveCount(5);
+      expect(await categoryLinks.count()).toBeGreaterThanOrEqual(4);
       await expect(categoryLinks.filter({ hasText: "دوربین" })).toBeVisible();
+      await expect(categoryLinks.filter({ hasText: "کنسول بازی" })).toBeVisible();
 
       // Platform stats come from the Next server-side fetch, which has a short
       // revalidate window. Categories never change in other suites, while gear

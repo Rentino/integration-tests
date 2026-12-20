@@ -29,6 +29,7 @@ Last updated: 2026-12-20
 - [x] `e2e/provider.spec.ts` — 11 tests
 - [x] `e2e/admin.spec.ts` — 11 tests
 - [x] Full E2E suite verification (72 tests across 5 specs; single worker, order-independent)
+- [x] Fixed Playwright webServer-before-globalSetup ordering: probe `/login` and clear Next fetch cache after seeding (home/blog `revalidate: 60`), so home assertions hold even after API suites leave different data in `rentino_test`
 
 ### Orchestration & docs
 

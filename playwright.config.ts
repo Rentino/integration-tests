@@ -78,7 +78,10 @@ export default defineConfig({
     {
       command: `npm run dev -- -p ${FRONTEND_PORT}`,
       cwd: frontendDir,
-      url: FRONTEND_URL,
+      // Probe a page that does not fetch revalidated home data: the readiness
+      // probe runs before globalSetup reseeds the test database, and probing
+      // "/" would otherwise cache stale home data for up to 60 seconds.
+      url: `${FRONTEND_URL}/login`,
       timeout: 240_000,
       reuseExistingServer: false,
       stdout: "pipe",

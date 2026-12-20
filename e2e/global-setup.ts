@@ -27,7 +27,7 @@ function runOrThrow(
  * the same known baseline.
  */
 export default async function globalSetup(): Promise<void> {
-  const { backendDir } = paths.resolveProjectDirs();
+  const { backendDir, frontendDir } = paths.resolveProjectDirs();
   const databaseUrl = paths.testDatabaseUrl();
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -119,4 +119,22 @@ export default async function globalSetup(): Promise<void> {
       { cwd: backendDir, env, encoding: "utf8" },
     ),
   );
+
+  // The Next.js dev server persists `fetch(..., { next: { revalidate } })`
+  // results in `.next/dev/cache/fetch-cache`. The home and blog pages cache
+  // API responses for 60 seconds, and the webServer readiness probe may run
+  // before this setup reseeds the database, so drop the persisted fetch cache
+  // to guarantee every spec observes the freshly seeded data.
+  const fetchCacheDir = path.join(
+    frontendDir,
+    ".next",
+    "dev",
+    "cache",
+    "fetch-cache",
+  );
+  try {
+    fs.rmSync(fetchCacheDir, { recursive: true, force: true });
+  } catch {
+    // Best effort: tests still tolerate slightly stale cached home stats.
+  }
 }
