@@ -8,13 +8,13 @@
 - [x] API suite: health & auth (26 tests)
 - [x] API suite: catalog, categories, gear reads & reviews listing (21 tests)
 - [x] API suite: provider & admin gear management (19 tests)
-- [ ] API suite: users / admin users / uploads
-- [ ] API suite: rentals, provider orders & admin rentals
-- [ ] API suite: payments (create/list/simulate/complete/cancel)
-- [ ] API suite: reviews creation & eligibility
-- [ ] API suite: blog public + admin CRUD
-- [ ] API suite: dashboards (provider/admin)
-- [ ] API coverage review & threshold tuning
+- [x] API suite: users / admin users / uploads (21 tests)
+- [x] API suite: rentals, provider orders & admin rentals (27 tests)
+- [x] API suite: payments (create/list/simulate/complete/cancel) (20 tests)
+- [x] API suite: reviews creation & eligibility (15 tests)
+- [x] API suite: blog public + admin CRUD (19 tests: 12 visible + 7 lifecycle)
+- [x] API suite: dashboards (provider/admin) (7 tests)
+- [x] API coverage review & threshold tuning — 169 tests, all pass; backend src coverage: statements 97.56%, branches 76.14%, functions 97.09%, lines 97.48%; thresholds enforced
 - [ ] Playwright E2E: public pages
 - [ ] Playwright E2E: auth flows
 - [ ] Playwright E2E: customer flows (booking, payment, orders, reviews)

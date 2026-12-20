@@ -28,7 +28,6 @@ module.exports = {
       {
         tsconfig: path.join(__dirname, "tsconfig.json"),
         diagnostics: false,
-        isolatedModules: true,
       },
     ],
   },
@@ -42,4 +41,12 @@ module.exports = {
   ],
   coverageDirectory: path.join(__dirname, "coverage", "api"),
   coverageReporters: ["text-summary", "json-summary", "json", "lcov", "text"],
+  coverageThreshold: {
+    global: {
+      statements: 95,
+      lines: 94,
+      functions: 90,
+      branches: 70,
+    },
+  },
 };
