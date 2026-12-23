@@ -32,7 +32,7 @@ Last updated: 2026-12-20
 - `fc4de5b`, `3e0506b` — public E2E renamed to `00-public.spec.ts`, order-independent stats assertions
 - `2680fe7` — runner scripts, README, PROGRESS/STATE
 - `158ebad` — E2E webServer/globalSetup cache-order fix, tolerant home assertions
-- (latest commit) — auto-start Docker Desktop/engine and container recovery in `prepare-db.cjs` and workspace orchestrator
+- `2a56eed` — auto-start Docker Desktop/engine and container recovery in `prepare-db.cjs` and workspace orchestrator
 
 ## Next steps
 
