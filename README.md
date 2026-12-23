@@ -50,7 +50,7 @@ npm run test:e2e            # Playwright browser E2E only
 npm run prepare:db          # start/check PostgreSQL, ensure rentino_test, migrate
 ```
 
-The runner (`run-tests.cjs`) accepts:
+The runner (`run-tests.cjs`) accepts (run `--api`/`--e2e` flags to select suites; see the table above):
 
 | Flag | Meaning |
 | --- | --- |
@@ -74,11 +74,11 @@ node run-all-tests.mjs --api --e2e  # integration suites only
 node run-all-tests.mjs --skip-prepare
 ```
 
-The workspace runner checks Docker container `rentino-postgres` (starts it when stopped, waits for healthy), generates the Prisma client if missing, applies migrations to `rentino_test`, installs dependencies with `npm ci` when `node_modules` is missing, then runs the suites and writes the full output to `test-logs/latest.log`.
+The workspace runner checks the Docker daemon and container `rentino-postgres` — starting Docker Desktop automatically when the daemon is stopped, starting the container or recreating it from `docker-compose.yml` if missing, and waiting for it to be healthy — generates the Prisma client if missing, applies migrations to `rentino_test`, installs dependencies with `npm ci` when `node_modules` is missing, then runs the suites and writes the full output to `test-logs/latest.log`.
 
 ## Database lifecycle
 
-- `scripts/prepare-db.cjs` (also used by the root runner) verifies PostgreSQL, starts `rentino-postgres` if needed, creates the `rentino_test` database if absent and runs `prisma migrate deploy` with `DATABASE_URL` pointed at `rentino_test`.
+- `scripts/prepare-db.cjs` (also used by the root runner) verifies PostgreSQL, starts Docker Desktop when the Docker daemon is not running (launches `Docker Desktop.exe` from `%LOCALAPPDATA%\Programs\DockerDesktop` or `C:\Program Files\Docker\Docker`; override with `DOCKER_DESKTOP_EXE`), starts the `rentino-postgres` container or recreates it from `Backend-Rentino/docker-compose.yml` if it was removed, waits for its healthy status, creates the `rentino_test` database if absent and runs `prisma migrate deploy` with `DATABASE_URL` pointed at `rentino_test`. If PostgreSQL is already reachable via `TEST_DATABASE_URL`, Docker is not touched.
 - Jest (`support/global-setup.cjs`) also ensures the Prisma client + migrations before API suites. Each API suite calls `resetDatabase()` itself.
 - Playwright (`e2e/global-setup.ts`) truncates every application table and re-runs the idempotent `prisma/seed.ts` before the run, so every full E2E run starts from the known seed baseline.
 - Safety: the default `rentino_test` database is separate from the development database `rentino`. Never point `TEST_DATABASE_URL` at production/development data you care about — E2E global setup truncates all tables.

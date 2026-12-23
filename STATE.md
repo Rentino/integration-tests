@@ -32,6 +32,7 @@ Last updated: 2026-12-20
 - `fc4de5b`, `3e0506b` — public E2E renamed to `00-public.spec.ts`, order-independent stats assertions
 - `2680fe7` — runner scripts, README, PROGRESS/STATE
 - `158ebad` — E2E webServer/globalSetup cache-order fix, tolerant home assertions
+- (latest commit) — auto-start Docker Desktop/engine and container recovery in `prepare-db.cjs` and workspace orchestrator
 
 ## Next steps
 
@@ -47,6 +48,7 @@ None — task complete. For future maintenance see `README.md`.
 - Unknown blog edit page shows «مقاله یافت نشد» (not «نوشته پیدا نشد»).
 - Playwright auto-dismisses `window.confirm()`; register `page.once("dialog", …)` before category delete.
 - Playwright starts its `webServer` processes before running `globalSetup`. The frontend readiness probe therefore targets `/login` (no revalidated fetch), and `globalSetup` clears `Frontend-Rentino/.next/dev/cache/fetch-cache` after seeding so the home/blog pages (`revalidate: 60`) never serve stale pre-seed data.
+- If `node run-all-tests.mjs` reports Docker/PostgreSQL unavailable, make sure Docker Desktop can start on this machine (or set `TEST_DATABASE_URL` to an already running PostgreSQL). `scripts/prepare-db.cjs` launches Docker Desktop automatically when the daemon pipe is missing, waits for `docker info`, then starts/creates `rentino-postgres` and awaits `healthy`.
 - Next dev returns HTTP 200 for streamed `notFound()` on dynamic routes; assert rendered UI.
 - PowerShell console garbles Persian output; read `test-logs/latest.log`, `test-results/<test>/error-context.md`, or files with UTF-8 reader.
 - E2E globalSetup truncates all tables + seeds; API suites each reset their own DB state. Never point `TEST_DATABASE_URL` at valuable data.

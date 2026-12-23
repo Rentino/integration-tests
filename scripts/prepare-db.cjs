@@ -12,7 +12,7 @@
  *
  * Usage: node scripts/prepare-db.cjs   (or `npm run prepare:db`)
  */
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -39,6 +39,90 @@ function run(command, args, options = {}) {
   });
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function isDockerDaemonReady() {
+  const result = run("docker", ["info", "--format", "{{.ServerVersion}}"]);
+  return !result.error && result.status === 0;
+}
+
+function findDockerDesktop() {
+  const candidates = [
+    process.env.DOCKER_DESKTOP_EXE,
+    process.env.LOCALAPPDATA &&
+      path.join(
+        process.env.LOCALAPPDATA,
+        "Programs",
+        "DockerDesktop",
+        "Docker Desktop.exe",
+      ),
+    process.env.ProgramFiles &&
+      path.join(process.env.ProgramFiles, "Docker", "Docker", "Docker Desktop.exe"),
+    "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) return candidate;
+    } catch {
+      // keep looking
+    }
+  }
+  return null;
+}
+
+/**
+ * Makes sure the Docker daemon is reachable. When Docker Desktop is installed
+ * but not running (e.g. right after a reboot), it is launched and awaited.
+ * Returns true when the daemon answers `docker info`.
+ */
+async function ensureDockerDaemon(timeoutMs = 180_000) {
+  if (isDockerDaemonReady()) return true;
+
+  const probe = run("docker", ["info"]);
+  if (probe.error && probe.error.code === "ENOENT") {
+    log("Docker CLI was not found on PATH; Docker Desktop cannot be started automatically.");
+    return false;
+  }
+
+  const exe = findDockerDesktop();
+  if (!exe) {
+    log("Docker daemon is not running and the Docker Desktop executable was not found.");
+    return false;
+  }
+
+  log(`Docker daemon is not running; starting Docker Desktop...`);
+  try {
+    const child = spawn(exe, [], { detached: true, stdio: "ignore" });
+    child.unref();
+  } catch (error) {
+    log(`Failed to launch Docker Desktop: ${error && error.message ? error.message : error}`);
+    return false;
+  }
+
+  const startedAt = Date.now();
+  let lastNoticeAt = 0;
+  for (;;) {
+    if (isDockerDaemonReady()) {
+      log(
+        `Docker engine is ready (${Math.round((Date.now() - startedAt) / 1000)}s)`,
+      );
+      return true;
+    }
+    const elapsed = Date.now() - startedAt;
+    if (elapsed >= timeoutMs) {
+      log(
+        `Timed out waiting for the Docker engine after ${Math.round(timeoutMs / 1000)}s.`,
+      );
+      return false;
+    }
+    if (elapsed - lastNoticeAt >= 15_000) {
+      lastNoticeAt = elapsed;
+      log("Waiting for Docker Desktop / engine to become ready...");
+    }
+    await sleep(2000);
+  }
+}
+
 function tcpReachable(host, port, timeoutMs = 1500) {
   return new Promise((resolve) => {
     const socket = net.connect({ host, port });
@@ -58,7 +142,7 @@ async function waitForTcp(host, port, timeoutMs = 60_000) {
   for (;;) {
     if (await tcpReachable(host, port)) return true;
     if (Date.now() - started > timeoutMs) return false;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await sleep(1000);
   }
 }
 
@@ -74,18 +158,32 @@ function dockerInspect() {
   return { running: running === "true", health: health || "" };
 }
 
-async function ensurePostgres() {
-  if (await tcpReachable(DB_HOST, DB_PORT)) {
-    log(`PostgreSQL reachable at ${DB_HOST}:${DB_PORT}`);
-    return;
-  }
-
-  const info = dockerInspect();
+/**
+ * Ensures the `rentino-postgres` container exists, is running and reports
+ * healthy. Recreates it from Backend-Rentino/docker-compose.yml when the
+ * container was removed (the named volume keeps the data).
+ */
+async function ensureDockerContainer(timeoutMs = 90_000) {
+  let info = dockerInspect();
   if (info === null) {
-    throw new Error(
-      `PostgreSQL is not reachable at ${DB_HOST}:${DB_PORT} and Docker container "${CONTAINER}" was not found.\n` +
-        `Start PostgreSQL (e.g. docker start ${CONTAINER}) or set TEST_DATABASE_URL to a running database.`,
-    );
+    const composeFile = path.join(backendDir, "docker-compose.yml");
+    if (fs.existsSync(composeFile)) {
+      log(`Container "${CONTAINER}" not found; creating it with docker compose...`);
+      const up = run("docker", ["compose", "up", "-d", "postgres"], {
+        cwd: backendDir,
+      });
+      if (up.status !== 0) {
+        throw new Error(
+          `Failed to create container "${CONTAINER}" with docker compose:\n${up.stderr || up.stdout || (up.error && up.error.message)}`,
+        );
+      }
+      info = dockerInspect();
+    }
+    if (info === null) {
+      throw new Error(
+        `Docker container "${CONTAINER}" was not found and could not be created automatically.`,
+      );
+    }
   }
 
   if (!info.running) {
@@ -97,6 +195,51 @@ async function ensurePostgres() {
       );
     }
   }
+
+  const deadline = Date.now() + timeoutMs;
+  let lastState = "";
+  for (;;) {
+    const current = dockerInspect();
+    if (current && current.running && (current.health === "" || current.health === "healthy")) {
+      log(
+        `Container "${CONTAINER}" is running and ${current.health || "has no healthcheck"}.`,
+      );
+      return;
+    }
+    if (current && current.health === "unhealthy") {
+      throw new Error(`Docker container "${CONTAINER}" reports unhealthy.`);
+    }
+    const state = current
+      ? `${current.running ? "running" : "stopped"}/${current.health || "n/a"}`
+      : "unknown";
+    if (state !== lastState) {
+      log(`Waiting for container "${CONTAINER}" health (${state})...`);
+      lastState = state;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Timed out waiting for Docker container "${CONTAINER}" to become healthy.`,
+      );
+    }
+    await sleep(1000);
+  }
+}
+
+async function ensurePostgres() {
+  if (await tcpReachable(DB_HOST, DB_PORT)) {
+    log(`PostgreSQL reachable at ${DB_HOST}:${DB_PORT}`);
+    return;
+  }
+
+  const daemonReady = await ensureDockerDaemon();
+  if (!daemonReady) {
+    throw new Error(
+      `PostgreSQL is not reachable at ${DB_HOST}:${DB_PORT} and Docker Desktop/engine is not available.\n` +
+        `Start Docker Desktop (or PostgreSQL directly) and re-run, or set TEST_DATABASE_URL to a running database.`,
+    );
+  }
+
+  await ensureDockerContainer();
 
   log("Waiting for PostgreSQL to accept connections...");
   if (!(await waitForTcp(DB_HOST, DB_PORT, 90_000))) {
@@ -249,7 +392,14 @@ async function prepareDatabase() {
   ensurePrisma();
 }
 
-module.exports = { prepareDatabase, ensurePostgres, ensureTestDatabase, ensurePrisma };
+module.exports = {
+  prepareDatabase,
+  ensureDockerDaemon,
+  ensureDockerContainer,
+  ensurePostgres,
+  ensureTestDatabase,
+  ensurePrisma,
+};
 
 if (require.main === module) {
   prepareDatabase().catch((error) => {
